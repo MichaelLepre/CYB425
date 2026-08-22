@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+import logging
+
+from flask import Flask, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 
 from auth_ldap import AuthError, DirectoryUser, authenticate
@@ -23,6 +25,21 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
+
+    app.logger.setLevel(logging.INFO)
+    logging.getLogger("auth_ldap").setLevel(logging.INFO)
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO)
+
+    app.logger.info(
+        "Auth mode=%s LDAPS SIMPLE %s:%s base_dn=%s upn_suffix=%s cert_validate=%s",
+        Config.AUTH_MODE,
+        Config.LDAP_HOST,
+        Config.LDAP_PORT,
+        Config.LDAP_BASE_DN,
+        Config.LDAP_UPN_SUFFIX,
+        Config.LDAP_VALIDATE_CERT,
+    )
 
     register_routes(app)
     return app
@@ -67,6 +84,7 @@ def register_routes(app: Flask) -> None:
             try:
                 user = authenticate(Config, username, password)
             except AuthError as exc:
+                current_app.logger.warning("Login denied user=%s reason=%s", username, exc)
                 flash(str(exc), "danger")
                 return render_template("login.html"), 401
             session["user_data"] = user.to_session()
