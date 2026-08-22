@@ -1,0 +1,14 @@
+name: Deploy to Ubuntu
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Deploy latest version
+        run: /home/mlepre/CYB425/deploy.sh
