@@ -42,6 +42,7 @@ def register_routes(app: Flask) -> None:
         return {
             "auth_mode": Config.AUTH_MODE,
             "ldap_domain": Config.LDAP_DOMAIN,
+            "ldap_upn_suffix": Config.LDAP_UPN_SUFFIX,
         }
 
     def _read_raw_email() -> str:

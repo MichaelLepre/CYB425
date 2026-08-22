@@ -38,37 +38,33 @@ python app.py
 
 Open http://127.0.0.1:5000 and sign in. Paste `sample_emails/phishing_paypal.eml` or `sample_emails/legitimate_github.eml`.
 
-## Windows Server 2025 Active Directory (LDAP)
+## Windows Server 2025 Active Directory (LDAPS SIMPLE bind)
 
-Windows Server 2025 domain controllers commonly require **LDAP signing** and **channel binding**. Use **LDAPS on port 636** rather than plaintext LDAP.
+Sign-in uses a **SIMPLE bind over LDAPS** (port 636) with the user UPN `username@cyb425.net`. NTLM is not used, so Ubuntu/OpenSSL 3 will not hit `unsupported hash type MD4`. Certificate validation stays on.
 
-1. On the DC, confirm LDAPS is listening (an AD CS or other certificate must be present on the Domain Controller).
+1. On `windc.cyb425.net`, confirm LDAPS is listening (an AD CS or other certificate must be present on the Domain Controller).
 2. Open TCP **636** from the Flask host to the DC.
-3. Export the enterprise CA certificate if the Flask host does not already trust it, and point `LDAP_CA_CERT_FILE` at the PEM file.
-4. Optionally create a security group (for example `CN=Phishing Analysts,OU=Security,DC=corp,DC=example,DC=com`) and set `LDAP_REQUIRED_GROUP` so only members can sign in. Nested membership is checked with the AD `LDAP_MATCHING_RULE_IN_CHAIN` rule.
+3. Trust the enterprise CA on Ubuntu (`update-ca-certificates`) or point `LDAP_CA_CERT_FILE` at the PEM file.
+4. Optionally create a security group and set `LDAP_REQUIRED_GROUP` so only members can sign in. Nested membership is checked with the AD `LDAP_MATCHING_RULE_IN_CHAIN` rule.
 
-`.env` for a domain `corp.example.com`:
+`.env` for `cyb425.net`:
 
 ```
 AUTH_MODE=ldap
-LDAP_HOST=dc01.corp.example.com
+LDAP_HOST=windc.cyb425.net
 LDAP_PORT=636
 LDAP_USE_SSL=true
 LDAP_VALIDATE_CERT=true
-LDAP_CA_CERT_FILE=C:\certs\corp-ca.pem
-LDAP_BASE_DN=DC=corp,DC=example,DC=com
-LDAP_UPN_SUFFIX=corp.example.com
-LDAP_DOMAIN=CORP
-LDAP_REQUIRED_GROUP=CN=Phishing Analysts,OU=Security,DC=corp,DC=example,DC=com
+LDAP_CA_CERT_FILE=
+LDAP_BASE_DN=DC=cyb425,DC=net
+LDAP_UPN_SUFFIX=cyb425.net
 ```
 
-Users may sign in as `jsmith`, `jsmith@corp.example.com`, or `CORP\jsmith`. The app binds as that user (no shared service-account password). NTLM bind is tried if UPN/SIMPLE bind is rejected.
+Users may type `jsmith` or `jsmith@cyb425.net`. The bind identity is always `jsmith@cyb425.net`. There is no NTLM fallback.
 
-Lab-only: set `LDAP_VALIDATE_CERT=false` if you must skip certificate checks. Do not do that in production.
+Do not set `LDAP_VALIDATE_CERT=false` on the Ubuntu deployment.
 
-STARTTLS on port 389 is supported with `LDAP_USE_SSL=false`, `LDAP_START_TLS=true`, and `LDAP_PORT=389`.
-
-If sign-in fails with a channel-binding or LDAP-signing error, prefer LDAPS (636) and a CA-trusted certificate. Windows Server 2025 DCs often reject unsigned LDAP on 389.
+If sign-in fails with a certificate error, install the AD CS CA into the Ubuntu trust store. Windows Server 2025 DCs often reject unsigned LDAP on 389; this app talks LDAPS only.
 
 ## Claude explanations
 

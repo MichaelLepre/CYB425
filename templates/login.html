@@ -19,7 +19,7 @@
       <div class="mb-3">
         <label class="form-label" for="username">Username</label>
         <input class="form-control form-control-lg" id="username" name="username" required autofocus
-               placeholder="{{ 'jsmith or jsmith@' + ldap_domain|lower if auth_mode == 'ldap' else 'analyst' }}">
+               placeholder="{{ 'jsmith or jsmith@' + ldap_upn_suffix if auth_mode == 'ldap' else 'analyst' }}">
       </div>
       <div class="mb-4">
         <label class="form-label" for="password">Password</label>
@@ -31,7 +31,7 @@
     </form>
     <p class="text-secondary small mt-4 mb-0 text-center">
       Access is limited to authorized security analysts. Credentials are verified against
-      {% if auth_mode == 'ldap' %}{{ ldap_domain }} via LDAP{% else %}the local development account{% endif %}.
+      {% if auth_mode == 'ldap' %}{{ ldap_upn_suffix }} via LDAPS (SIMPLE bind){% else %}the local development account{% endif %}.
     </p>
   </div>
 </div>

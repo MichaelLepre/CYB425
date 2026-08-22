@@ -1,4 +1,4 @@
-"""Windows Server 2025 Active Directory authentication via LDAP/LDAPS."""
+"""Windows Server 2025 Active Directory authentication via SIMPLE bind over LDAPS."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import ssl
 from dataclasses import dataclass, field
 
 from flask_login import UserMixin
-from ldap3 import ALL, Connection, NTLM, SIMPLE, Server, Tls
+from ldap3 import ALL, Connection, SIMPLE, Server, Tls
 from ldap3.core.exceptions import LDAPException
 from ldap3.utils.conv import escape_filter_chars
 
@@ -51,53 +51,49 @@ class AuthError(Exception):
     """Failed authentication or directory lookup."""
 
 
-def _split_identity(username: str, upn_suffix: str) -> tuple[str, str]:
+def _upn_identity(username: str, upn_suffix: str) -> tuple[str, str]:
+    """Normalize typed input to sAMAccountName + UPN (user@cyb425.net)."""
     raw = username.strip()
     if "\\" in raw:
         raw = raw.split("\\", 1)[1]
-    if "@" in raw:
-        sam = raw.split("@", 1)[0]
-        upn = raw
-    else:
-        sam = raw
-        upn = f"{sam}@{upn_suffix}"
-    return sam, upn
+    sam = raw.split("@", 1)[0].strip()
+    if not sam:
+        raise AuthError("Username and password are required.")
+    return sam, f"{sam}@{upn_suffix}"
 
 
-def _tls_config(config) -> Tls | None:
-    if not (config.LDAP_USE_SSL or config.LDAP_START_TLS):
-        return None
-    validate = ssl.CERT_REQUIRED if config.LDAP_VALIDATE_CERT else ssl.CERT_NONE
-    kwargs = {"validate": validate, "version": ssl.PROTOCOL_TLS_CLIENT}
+def _tls_config(config) -> Tls:
+    kwargs = {
+        "validate": ssl.CERT_REQUIRED,
+        "version": ssl.PROTOCOL_TLS_CLIENT,
+    }
     if config.LDAP_CA_CERT_FILE:
         kwargs["ca_certs_file"] = config.LDAP_CA_CERT_FILE
     return Tls(**kwargs)
 
 
-def _server(config) -> Server:
+def _ldaps_server(config) -> Server:
     return Server(
         config.LDAP_HOST,
         port=config.LDAP_PORT,
-        use_ssl=config.LDAP_USE_SSL,
+        use_ssl=True,
         tls=_tls_config(config),
         get_info=ALL,
         connect_timeout=config.LDAP_TIMEOUT,
     )
 
 
-def _bind(config, user: str, password: str, authentication) -> Connection:
+def _simple_bind(config, upn: str, password: str) -> Connection:
     conn = Connection(
-        _server(config),
-        user=user,
+        _ldaps_server(config),
+        user=upn,
         password=password,
-        authentication=authentication,
+        authentication=SIMPLE,
         auto_bind=False,
         raise_exceptions=True,
         receive_timeout=config.LDAP_TIMEOUT,
     )
     conn.open()
-    if config.LDAP_START_TLS and not config.LDAP_USE_SSL:
-        conn.start_tls()
     if not conn.bind():
         raise AuthError("Invalid username or password.")
     return conn
@@ -107,35 +103,25 @@ def authenticate_ldap(config, username: str, password: str) -> DirectoryUser:
     if not username or not password:
         raise AuthError("Username and password are required.")
 
-    sam, upn = _split_identity(username, config.LDAP_UPN_SUFFIX)
-    last_error = "Invalid username or password."
-
-    bind_attempts = [
-        (upn, SIMPLE),
-        (f"{config.LDAP_DOMAIN}\\{sam}", NTLM),
-    ]
-
-    for bind_user, auth_type in bind_attempts:
-        conn = None
-        try:
-            conn = _bind(config, bind_user, password, auth_type)
-            user = _lookup_user(config, conn, sam, upn)
-            _assert_group(config, conn, user)
-            return user
-        except AuthError:
-            raise
-        except LDAPException as exc:
-            last_error = _friendly_ldap_error(exc)
-        except OSError as exc:
-            last_error = f"Cannot reach the domain controller ({exc})."
-        finally:
-            if conn is not None:
-                try:
-                    conn.unbind()
-                except LDAPException:
-                    pass
-
-    raise AuthError(last_error)
+    sam, upn = _upn_identity(username, config.LDAP_UPN_SUFFIX)
+    conn = None
+    try:
+        conn = _simple_bind(config, upn, password)
+        user = _lookup_user(config, conn, sam, upn)
+        _assert_group(config, conn, user)
+        return user
+    except AuthError:
+        raise
+    except LDAPException as exc:
+        raise AuthError(_friendly_ldap_error(exc)) from exc
+    except OSError as exc:
+        raise AuthError(f"Cannot reach the domain controller ({exc}).") from exc
+    finally:
+        if conn is not None:
+            try:
+                conn.unbind()
+            except LDAPException:
+                pass
 
 
 def _lookup_user(config, conn: Connection, sam: str, upn: str) -> DirectoryUser:
@@ -156,7 +142,6 @@ def _lookup_user(config, conn: Connection, sam: str, upn: str) -> DirectoryUser:
         size_limit=1,
     )
     if not conn.entries:
-        # Bind succeeded, so the account exists — use bind identity.
         return DirectoryUser(username=sam, display_name=sam, upn=upn)
 
     entry = conn.entries[0]
@@ -208,7 +193,7 @@ def _friendly_ldap_error(exc: LDAPException) -> str:
     if "unavailable" in text or "timeout" in text:
         return "The domain controller did not respond. Check LDAP host, port, and LDAPS."
     if "certificate" in text or "ssl" in text or "tls" in text:
-        return "LDAPS certificate validation failed. Install the AD CS CA or set LDAP_CA_CERT_FILE."
+        return "LDAPS certificate validation failed. Trust the AD CS CA or set LDAP_CA_CERT_FILE."
     return "Could not authenticate against Active Directory."
 
 

@@ -44,15 +44,15 @@ class Config:
     DEV_USERNAME = os.getenv("DEV_USERNAME", "analyst")
     DEV_PASSWORD = os.getenv("DEV_PASSWORD", "changeme")
 
-    LDAP_HOST = os.getenv("LDAP_HOST", "dc01.corp.example.com")
+    LDAP_HOST = os.getenv("LDAP_HOST", "windc.cyb425.net")
     LDAP_PORT = int(os.getenv("LDAP_PORT", "636"))
     LDAP_USE_SSL = _bool("LDAP_USE_SSL", "true")
     LDAP_START_TLS = _bool("LDAP_START_TLS", "false")
     LDAP_VALIDATE_CERT = _bool("LDAP_VALIDATE_CERT", "true")
     LDAP_CA_CERT_FILE = os.getenv("LDAP_CA_CERT_FILE", "").strip() or None
-    LDAP_BASE_DN = os.getenv("LDAP_BASE_DN", "DC=corp,DC=example,DC=com")
-    LDAP_UPN_SUFFIX = os.getenv("LDAP_UPN_SUFFIX", "corp.example.com")
-    LDAP_DOMAIN = os.getenv("LDAP_DOMAIN", "CORP")
+    LDAP_BASE_DN = os.getenv("LDAP_BASE_DN", "DC=cyb425,DC=net")
+    LDAP_UPN_SUFFIX = os.getenv("LDAP_UPN_SUFFIX", "cyb425.net")
+    LDAP_DOMAIN = os.getenv("LDAP_DOMAIN", "CYB425")
     LDAP_USER_FILTER = os.getenv(
         "LDAP_USER_FILTER",
         "(&(objectCategory=person)(objectClass=user)(sAMAccountName={username}))",
