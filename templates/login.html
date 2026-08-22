@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Phishing Email Analyzer{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+<div class="login-shell">
+  <div class="login-panel">
+    <div class="text-center mb-4">
+      <span class="brand-mark brand-mark-lg"><i class="bi bi-shield-lock"></i></span>
+      <h1 class="h3 mt-3 mb-1">Phishing Email Analyzer</h1>
+      <p class="text-secondary mb-0">
+        {% if auth_mode == 'ldap' %}
+          Sign in with your Windows Server 2025 Active Directory account
+        {% else %}
+          Development sign-in (AUTH_MODE=dev)
+        {% endif %}
+      </p>
+    </div>
+    <form method="post" autocomplete="on">
+      <div class="mb-3">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control form-control-lg" id="username" name="username" required autofocus
+               placeholder="{{ 'jsmith or jsmith@' + ldap_domain|lower if auth_mode == 'ldap' else 'analyst' }}">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control form-control-lg" id="password" name="password" type="password" required>
+      </div>
+      <button class="btn btn-accent w-100 btn-lg" type="submit">
+        <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+      </button>
+    </form>
+    <p class="text-secondary small mt-4 mb-0 text-center">
+      Access is limited to authorized security analysts. Credentials are verified against
+      {% if auth_mode == 'ldap' %}{{ ldap_domain }} via LDAP{% else %}the local development account{% endif %}.
+    </p>
+  </div>
+</div>
+{% endblock %}

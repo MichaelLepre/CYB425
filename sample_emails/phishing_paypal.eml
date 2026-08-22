@@ -1,0 +1,55 @@
+Return-Path: <bounces@evil-notify.example>
+Received: from mail.evil-notify.example (mail.evil-notify.example [203.0.113.88])
+	by mx.corp.example.com with ESMTPS id abc123;
+	Sat, 22 Aug 2026 12:04:11 -0400
+Authentication-Results: mx.corp.example.com;
+	spf=fail smtp.mailfrom=evil-notify.example;
+	dkim=fail header.d=evil-notify.example;
+	dmarc=fail header.from=paypal.com
+Received-SPF: fail (mx.corp.example.com: domain of evil-notify.example does not designate 203.0.113.88 as permitted sender)
+DKIM-Signature: v=1; a=rsa-sha256; d=evil-notify.example; s=selector; bh=abc; b=def
+From: "PayPal Security" <service@paypal.com>
+Reply-To: "Account Review" <help@evil-notify.example>
+To: jane.doe@corp.example.com
+Date: Sat, 22 Aug 2026 12:03:58 -0400
+Message-ID: <phish-demo-001@evil-notify.example>
+Subject: Urgent: your PayPal account will be suspended within 24 hours
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY01"
+
+--BOUNDARY01
+Content-Type: multipart/alternative; boundary="BOUNDARY02"
+
+--BOUNDARY02
+Content-Type: text/plain; charset="utf-8"
+
+Dear customer,
+
+We detected unusual activity. Verify your password immediately or your account will be locked.
+
+Visit https://paypal.com.secure-notify.xyz/login to confirm your identity.
+If the page does not load, use https://bit.ly/3fakedemo
+
+--BOUNDARY02
+Content-Type: text/html; charset="utf-8"
+
+<html>
+<body>
+<p>Dear customer,</p>
+<p>We detected <b>unusual activity</b>. Verify your password immediately or your account will be locked.</p>
+<p><a href="https://paypal.com.secure-notify.xyz/login">https://www.paypal.com/signin</a></p>
+<p>Backup link: <a href="https://bit.ly/3fakedemo">click here</a></p>
+<p style="font-size:0">hidden keyword salad invoice wire transfer</p>
+</body>
+</html>
+
+--BOUNDARY02--
+
+--BOUNDARY01
+Content-Type: application/octet-stream; name="invoice.pdf.exe"
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+Content-Transfer-Encoding: base64
+
+TVqAAAAA
+
+--BOUNDARY01--

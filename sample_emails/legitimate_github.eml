@@ -1,0 +1,25 @@
+Return-Path: <newsletter@notices.github.com>
+Received: from out.github.com (out.github.com [192.0.2.40])
+	by mx.corp.example.com with ESMTPS id legit001;
+	Sat, 22 Aug 2026 09:15:02 -0400
+Authentication-Results: mx.corp.example.com;
+	spf=pass smtp.mailfrom=notices.github.com;
+	dkim=pass header.d=github.com header.s=pf2023;
+	dmarc=pass header.from=github.com
+Received-SPF: pass (mx.corp.example.com: domain of notices.github.com designates 192.0.2.40 as permitted sender)
+DKIM-Signature: v=1; a=rsa-sha256; d=github.com; s=pf2023; bh=aaa; b=bbb
+From: GitHub <noreply@github.com>
+To: jane.doe@corp.example.com
+Date: Sat, 22 Aug 2026 09:14:55 -0400
+Message-ID: <legit-demo-009@github.com>
+Subject: [GitHub] A new public key was added to your account
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+A new SSH key was added to your account.
+
+If this was you, no action is needed. Review your keys at:
+https://github.com/settings/keys
+
+Thanks,
+GitHub

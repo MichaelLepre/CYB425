@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Score {{ scan.risk_score }} · {{ analysis.subject }}{% endblock %}
+{% block content %}
+{% set auth = analysis.authentication %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <div class="text-secondary small mb-1">Scan #{{ scan.id }} · {{ scan.created_local() }}</div>
+    <h1 class="h4 mb-1">{{ analysis.subject or '(no subject)' }}</h1>
+    <div class="font-mono small">{{ analysis.from_name }} &lt;{{ analysis.from_address }}&gt;</div>
+  </div>
+  <a class="btn btn-outline-light" href="{{ url_for('index') }}">New scan</a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4 col-xl-3">
+    <div class="panel text-center">
+      <div class="score-ring risk-{{ scan.risk_level|lower }}" style="--score: {{ scan.risk_score }};">
+        <div class="score-ring-inner">
+          <div class="score-value">{{ scan.risk_score }}</div>
+          <div class="score-label">{{ scan.risk_level }}</div>
+        </div>
+      </div>
+      <p class="text-secondary small mt-3 mb-0">Phishing risk score (0–100)</p>
+    </div>
+  </div>
+  <div class="col-md-8 col-xl-9">
+    <div class="row g-3">
+      {% for name, value in [('SPF', auth.spf), ('DKIM', auth.dkim), ('DMARC', auth.dmarc)] %}
+      <div class="col-md-4">
+        <div class="panel h-100">
+          <div class="text-secondary small">{{ name }}</div>
+          <div class="h4 mb-0"><span class="auth-pill auth-{{ value }}">{{ value }}</span></div>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="col-12">
+        <div class="panel">
+          <div class="row small">
+            <div class="col-md-4"><span class="text-secondary">To</span><br>{{ analysis.to_address or '—' }}</div>
+            <div class="col-md-4"><span class="text-secondary">Reply-To</span><br>{{ analysis.reply_to or '—' }}</div>
+            <div class="col-md-4"><span class="text-secondary">Return-Path</span><br>{{ analysis.return_path or '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h2 class="h5 mb-3"><i class="bi bi-chat-quote me-2 text-accent"></i>Analyst explanation</h2>
+  <div class="explanation">{{ scan.claude_explanation }}</div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <h2 class="h5 mb-3">Suspicious indicators</h2>
+      {% if analysis.indicators %}
+        {% for item in analysis.indicators %}
+        <div class="indicator sev-{{ item.severity }}">
+          <div class="d-flex justify-content-between gap-2">
+            <strong>{{ item.title }}</strong>
+            <span class="badge text-bg-secondary">+{{ item.points }}</span>
+          </div>
+          <div class="small text-secondary">{{ item.detail }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-secondary mb-0">No weighted indicators were raised.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <h2 class="h5 mb-3">Authentication-Results</h2>
+      {% if auth.raw %}
+        {% for line in auth.raw %}
+          <pre class="auth-raw">{{ line }}</pre>
+        {% endfor %}
+      {% else %}
+        <p class="text-secondary mb-0">No Authentication-Results or Received-SPF headers were present.</p>
+      {% endif %}
+      <div class="small text-secondary mt-3">
+        DKIM-Signature header: {{ 'present' if auth.dkim_signature_present else 'absent' }}
+        · Received hops: {{ analysis.received_hops }}
+        {% if analysis.message_id %}<br>Message-ID: <span class="font-mono">{{ analysis.message_id }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h2 class="h5 mb-3">URLs ({{ analysis.urls | length }})</h2>
+  {% if analysis.urls %}
+  <div class="table-responsive">
+    <table class="table table-dark-theme">
+      <thead>
+        <tr><th>URL</th><th>Host</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {% for url in analysis.urls %}
+        <tr>
+          <td class="font-mono small text-break">{{ url.url }}
+            {% if url.display_text %}<div class="text-secondary">Visible text: {{ url.display_text }}</div>{% endif %}
+          </td>
+          <td class="font-mono small">{{ url.host }}</td>
+          <td class="small">
+            {% if url.display_mismatch %}<span class="badge text-bg-danger mb-1">link mismatch</span>{% endif %}
+            {% for reason in url.reasons %}<div>{{ reason }}</div>{% endfor %}
+            {% if not url.reasons and not url.display_mismatch %}<span class="text-secondary">No extra URL heuristics</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-secondary mb-0">No HTTP(S) URLs were extracted.</p>
+  {% endif %}
+</div>
+
+<div class="panel mb-4">
+  <h2 class="h5 mb-3">Attachments ({{ analysis.attachments | length }})</h2>
+  {% if analysis.attachments %}
+  <div class="table-responsive">
+    <table class="table table-dark-theme">
+      <thead>
+        <tr><th>Filename</th><th>Type</th><th>Size</th><th>SHA-256</th><th>Flags</th></tr>
+      </thead>
+      <tbody>
+        {% for att in analysis.attachments %}
+        <tr>
+          <td class="font-mono">{{ att.filename }}</td>
+          <td class="small">{{ att.content_type }}</td>
+          <td>{{ att.size_bytes }} B</td>
+          <td class="font-mono small text-break">{{ att.sha256 or '—' }}</td>
+          <td>
+            {% for flag in att.flags %}
+              <div class="small text-warning">{{ flag }}</div>
+            {% else %}
+              <span class="text-secondary small">None</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-secondary mb-0">No attachments were detected in the MIME structure.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2 class="h5 mb-3">Body preview</h2>
+  <pre class="body-preview">{{ analysis.body_preview or '(empty)' }}</pre>
+</div>
+{% endblock %}

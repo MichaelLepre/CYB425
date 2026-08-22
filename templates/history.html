@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}History · Phishing Email Analyzer{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Scan history</h1>
+    <a class="btn btn-accent" href="{{ url_for('index') }}"><i class="bi bi-plus-lg me-1"></i> New scan</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark-theme align-middle">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Subject</th>
+          <th>From</th>
+          <th>SPF</th>
+          <th>DKIM</th>
+          <th>DMARC</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for scan in pagination.items %}
+        <tr>
+          <td class="text-secondary small">{{ scan.created_local() }}</td>
+          <td><a href="{{ url_for('scan_detail', scan_id=scan.id) }}">{{ scan.subject or '(no subject)' }}</a></td>
+          <td class="font-mono small">{{ scan.from_address }}</td>
+          <td><span class="auth-pill auth-{{ scan.spf_result }}">{{ scan.spf_result }}</span></td>
+          <td><span class="auth-pill auth-{{ scan.dkim_result }}">{{ scan.dkim_result }}</span></td>
+          <td><span class="auth-pill auth-{{ scan.dmarc_result }}">{{ scan.dmarc_result }}</span></td>
+          <td><span class="badge risk-{{ scan.risk_level|lower }}">{{ scan.risk_score }} · {{ scan.risk_level }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-secondary">No scans stored yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('history', page=pagination.prev_num) }}">Previous</a>
+      </li>
+      <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} / {{ pagination.pages }}</span></li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('history', page=pagination.next_num) }}">Next</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

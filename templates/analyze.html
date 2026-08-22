@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}New scan · Phishing Email Analyzer{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h1 class="h4 mb-1">Analyze a message</h1>
+          <p class="text-secondary mb-0">Paste full raw source (headers + body) or upload a <code>.eml</code> file. SPF, DKIM, and DMARC are read from Authentication-Results.</p>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label class="form-label" for="raw_email">Raw email</label>
+          <textarea class="form-control font-mono" id="raw_email" name="raw_email" rows="18"
+                    placeholder="From: ...&#10;Authentication-Results: ...&#10;Subject: ...&#10;&#10;(body)"></textarea>
+        </div>
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          <div>
+            <label class="form-label mb-1" for="eml_file">Or upload .eml</label>
+            <input class="form-control" type="file" id="eml_file" name="eml_file" accept=".eml,.txt,message/rfc822">
+          </div>
+          <button class="btn btn-accent ms-auto align-self-end" type="submit">
+            <i class="bi bi-search me-1"></i> Run analysis
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel mb-4">
+      <h2 class="h6 text-uppercase tracking mb-3">What is scored</h2>
+      <ul class="list-unstyled small text-secondary mb-0">
+        <li class="mb-2"><i class="bi bi-check2-circle text-accent me-1"></i> SPF / DKIM / DMARC authentication</li>
+        <li class="mb-2"><i class="bi bi-check2-circle text-accent me-1"></i> From, Reply-To, and Return-Path alignment</li>
+        <li class="mb-2"><i class="bi bi-check2-circle text-accent me-1"></i> URLs, shorteners, IP hosts, brand look-alikes</li>
+        <li class="mb-2"><i class="bi bi-check2-circle text-accent me-1"></i> Attachment names, types, hashes, double extensions</li>
+        <li><i class="bi bi-check2-circle text-accent me-1"></i> Urgency language and credential lures</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 text-uppercase tracking mb-0">Recent scans</h2>
+        <a href="{{ url_for('history') }}" class="small">View all</a>
+      </div>
+      {% if recent %}
+        <div class="list-group list-group-flush">
+          {% for scan in recent %}
+          <a class="list-group-item list-group-item-action bg-transparent px-0" href="{{ url_for('scan_detail', scan_id=scan.id) }}">
+            <div class="d-flex justify-content-between">
+              <span class="text-truncate me-2">{{ scan.subject or '(no subject)' }}</span>
+              <span class="badge risk-{{ scan.risk_level|lower }}">{{ scan.risk_score }}</span>
+            </div>
+            <div class="small text-secondary">{{ scan.from_address }} · {{ scan.created_local() }}</div>
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">No scans yet. Paste a message to build history.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
