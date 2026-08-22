@@ -161,7 +161,6 @@ def _simple_bind(config, upn: str, password: str) -> Connection:
         authentication=SIMPLE,
         auto_bind=False,
         raise_exceptions=False,
-        read_server_info=False,
         receive_timeout=config.LDAP_TIMEOUT,
     )
     if not conn.bind():
